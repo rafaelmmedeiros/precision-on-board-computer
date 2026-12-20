@@ -204,7 +204,7 @@ Peças do §3.5, que é o jeito de alimentar o P-OBC (`CLAUDE.md` §4.1). BC547C
 |---|---|---|---|---|
 | [x] | MOSFET canal P **IRF9540N** (TO-220, −100 V / −23 A) | 3 | Chave high-side. −100 V dá folga de load dump; a corrente real é < 0,5 A. **IRF9540 (sem N) também serve:** mesma pinagem e mesmos −100 V, só tem R_DS(on) maior (0,20 Ω contra 0,117 Ω), o que a 0,3 A dá ~60 mV de queda em vez de ~35 mV |  |
 | [x] | Zener **15 V** — comprado **1N4744A** (1 W); BZX55C15 0,5 W é equivalente | 5 | Grampo G-S do MOSFET (V_GS máx ±20 V) |  |
-| [ ] | Relé 12 V de PCI **SRD-12VDC-SL-C** | 2 | Reserva do MOSFET (ver abaixo). Mesmo estágio de gatilho, 1N4148 de roda-livre na bobina |  |
+| [x] | Relé 12 V de PCI **SRD-12VDC-SL-C** | 2 | Reserva do MOSFET (ver abaixo). Mesmo estágio de gatilho, 1N4148 de roda-livre na bobina |  |
 | [x] | Módulo FRAM I²C **MB85RC256V** (32 KB) | 2 | **Opcional.** Checkpoint dos integradores a cada segundo, sem desgaste (10¹² escritas) nem tempo de apagamento: perder energia sem aviso (bateria desconectada, fusível) custa ≤ 1 s de viagem. Entra no I²C 21/22 |  |
 
 **Decisão: MOSFET é o plano A**, e o relé vai junto na compra como reserva. Se o
@@ -232,6 +232,9 @@ watchdog (§3.5, fail-safe).
 
 Regra geral: **pull-ups vão no 3V3 da placa do ESP32**, não no buck do display. GND
 de tudo junto, um ponto só no chassi.
+
+Ordem de montagem e teste de cada circuito na bancada:
+[Montagem na protoboard](montagem-protoboard.md).
 
 ### 3.1 Circuito A — opto PC817 (ignição GPIO 13, farol GPIO 35)
 

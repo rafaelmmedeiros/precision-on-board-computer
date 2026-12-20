@@ -379,6 +379,7 @@ na entrada — consultar quando a decisão tocar nesses tópicos.
 - [GpsModule — link state machine e config UBX](docs/gps-module.md) — máquina de estados do link GPS, verificação da config no próprio receptor, pacote UBX automotivo, derivação de inclinação
 - [LT7680 — capacidades e limites da GPU](docs/lt7680-gpu.md) — primitivas GPU disponíveis, modos de cor, fontes, limitações reais
 - [Instalação no carro](docs/instalacao-carro.md) — pinagem do chicote do TID, lista de compras, circuitos de interface por sinal (opto, buffer, divisor, trilho do GPS), pegadinhas de instalação
+- [Montagem na protoboard](docs/montagem-protoboard.md) — roteiro de bancada etapa por etapa: ordem de montagem, teste isolado de cada circuito, integração, conceitos de eletrônica, o que não fazer, sketches de teste
 
 ---
 
