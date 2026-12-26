@@ -301,12 +301,45 @@ Visão geral do que esta parte monta, de ponta a ponta
 
 **Testa** — limite da fonte: **100 mA**
 
-| Medida | Esperado |
-|---|---|
-| Corrente da fonte | ~0 (só fuga do TVS e do Schottky, µA) |
-| Tensão no nó S, sem carga | ~12 V (a queda do Schottky quase some sem corrente) |
-| Com um resistor de 1k no nó S (12 mA) | ~0,2 V a menos que a fonte |
-| **Inversão:** desligue, troque os cabos da fonte, ligue | Nó S em ~0 V, corrente ~0 |
+Multímetro em tensão DC. "GND" é sempre o **trilho GND da PB1** (ânodo do TVS), não
+o borne negativo da fonte: na inversão os dois deixam de ser a mesma coisa. Os
+valores supõem a fonte em 12 V; com outra tensão, desloque junto.
+
+*1. Polaridade certa, sem carga* — corrente da fonte ~0 (só fuga, µA):
+
+| Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|
+| Ânodo do 1N5822 | GND | Tensão da fonte |
+| Nó S | GND | Quase igual à fonte: sem corrente, a queda do Schottky quase some (medido na bancada: 13,82 V → 13,77 V) |
+
+*2. Polaridade certa, com carga* — resistor de 1k entre o nó S e o GND (~12 mA):
+
+| Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|
+| Nó S | GND | ~0,2 V a menos que a fonte |
+| Ânodo do 1N5822 | Cátodo (faixa) | ~0,15-0,25 V. ~0,6 V ou mais = diodo de silício comum, não Schottky |
+
+*3. Inversão* — desligue a fonte, **tire o resistor de 1k**, confirme que não há mais
+nada ligado no nó S, troque os cabos da fonte (+ no trilho GND, − na entrada do
+fusível) e ligue. Corrente esperada: ~0.
+
+| Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|
+| Ânodo do 1N5822 | GND | Tensão da fonte, **negativa** (~−12 V): confirma que inverteu |
+| **Nó S** | **GND** | **~−0,2 a −0,5 V** |
+| Ânodo do 1N5822 | Cátodo (faixa) | Quase toda a tensão da fonte, negativa: é o 1N5822 bloqueando |
+
+O nó S não dá 0 V cravado porque a fuga do Schottky (µA) passa pelo TVS, que na
+inversão fica polarizado direto. Com o resistor de 1k no lugar, a leitura cai pra
+quase 0 V.
+
+Este é o único dos três testes que prova que o **TVS está conectado**: na polaridade
+certa o nó S lê o mesmo valor com ou sem ele. O grampo em ~22 V só aparece no teste
+opcional abaixo.
+
+**Ao terminar, desligue, volte os cabos pra posição certa e confira o nó S positivo**
+antes de seguir. Da etapa 4 em diante há eletrolítico no circuito, e ele não tolera
+inversão.
 
 **Opcional, se a fonte passa de 22 V e tem limite de corrente:** limite em
 **20 mA**, sem nada depois do nó S, suba devagar até 25 V. A tensão no nó trava em
@@ -320,6 +353,8 @@ dissipação contínua.
 |---|---|
 | Fonte entra em limitação logo ao ligar, nó S ~0,7 V | TVS invertido (conduzindo direto) |
 | Nó S em 0 V com a polaridade certa | 1N5822 invertido, ou fusível aberto/mal encaixado |
+| Na inversão, nó S em ~−0,7 V ou mais negativo e fonte limitando/desarmando | 1N5822 em curto |
+| Na inversão, nó S perto de −12 V, sem corrente | TVS aberto ou com mau contato |
 
 **❌ Não faça**
 
