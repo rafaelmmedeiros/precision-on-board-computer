@@ -425,6 +425,25 @@ dissipação contínua.
 - **Porta é capacitor, não carga.** Em DC a porta não consome nada. Por isso
   precisa de um resistor (47k de G pra S) que *defina* o estado desligado: sem
   ele, a porta flutua com a carga que sobrou e o MOSFET fica meio ligado.
+- **Por que o BC547, e não o GPIO direto na porta?** Porque com 3,3 V direto o
+  MOSFET **nunca desligaria**. O que conta é a tensão da porta em relação ao S, que
+  está em 12 V:
+
+  | Porta ligada em | V_GS | MOSFET |
+  |---|---|---|
+  | GPIO em 0 V | −12 V | ligado |
+  | GPIO em 3,3 V | −8,7 V | **ligado também** |
+  | 12 V (igual ao S) | 0 V | desligado |
+
+  E os 12 V chegariam ao GPIO pelo 47k; o pino não foi feito pra passar de ~3,6 V.
+  O BC547 é uma chave pro GND comandada por pouca tensão: base em alto, ele puxa a
+  porta pra baixo e o MOSFET liga; base em 0 V, ele abre, o 47k leva a porta até o S
+  e o MOSFET desliga. O ESP32 só enxerga a base (~0,65 V), atrás do 10k e do diodo;
+  os 12 V ficam no coletor. Em software seria um *adapter* entre o mundo de 3,3 V e
+  o de 12 V.
+- **O BC547 também resolve quem liga primeiro.** Ao girar a chave o ESP32 ainda está
+  sem energia e não aciona nada: o Kl.15 liga o BC547 sozinho, o ESP32 acorda e
+  assume pelo HOLD.
 - **Divisor na porta:** com o BC547 saturado, a porta fica entre S (por 47k) e
   ~0 V (por 10k): `V_GS = −V_S × 47/57 ≈ −0,82 × V_S`. A 12 V dá −9,9 V; a 9 V
   (partida) dá −7,4 V. Ainda conduz bem.
@@ -487,7 +506,39 @@ alaranjado, parecido com o 1N4148 só que maior. Separe pela **marcação**
 (`4744A` × `4148`): no modo diodo os dois leem ~0,7 V. **Faixa no S**, outro lado no
 G, em paralelo com o 47k.
 
-*BC547*: C-B-E varia por fabricante, confirme pelo teste da §0.6.
+*BC547* (NPN) — face plana (a do texto) virada pra você, pernas pra baixo:
+
+```
+      ┌───────┐
+      │ BC547 │  ← face plana, texto de frente
+      └┬──┬──┬┘
+       │  │  │
+       1  2  3
+       C  B  E
+```
+
+| Perna | Nome | Liga em |
+|---|---|---|
+| 1, esquerda | **C** (coletor) | Ponta livre do 10k que vem do G do MOSFET |
+| 2, meio | **B** (base) | **Faixa** dos dois 1N4148 (Kl.15 e HOLD) e 100k pro GND |
+| 3, direita | **E** (emissor) | GND |
+
+Essa ordem é a mais comum, mas há fabricante que inverte C e E: confirme cada lote,
+com o transistor fora da placa.
+
+| Teste | Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|---|
+| Modo diodo | Meio (B) | Esquerda (C) | ~0,6-0,7 V |
+| Modo diodo | Meio (B) | Direita (E) | ~0,6-0,7 V, alguns mV **acima** do B-C |
+| Modo diodo | C ou E | B | `OL` |
+| Modo diodo | C e E entre si, nos dois sentidos | | `OL` |
+
+- A leitura **maior** é a do emissor. Se ela aparecer na perna esquerda, o seu é
+  E-B-C: ligue pelo nome da perna, não pela posição.
+- Diferença pequena demais pra decidir? Se o multímetro tem soquete **hFE**, use o
+  lado NPN: na posição certa dá ~110-800; com C e E trocados, cai muito.
+- Conduz com a **preta** no meio em vez da vermelha: é um PNP (BC557), não serve.
+- ~0 V em qualquer par: transistor em curto, descarte.
 
 **Monta (PB1)**
 
@@ -531,6 +582,13 @@ G, em paralelo com o 47k.
 | Solta o HOLD com Kl.15 off | ≈ S | ~0 V | cai a 0 | apaga |
 
 Corrente da fonte com tudo ligado: ~10 mA do LED + ~0,5 mA do gatilho.
+
+*BC547 no circuito* — ponta preta no GND, vermelha na perna:
+
+| Situação | Base | Coletor | O que significa |
+|---|---|---|---|
+| Kl.15 off, HOLD solto | ~0 V | ≈ S | Cortado: chave aberta |
+| Kl.15 on, ou HOLD em 3,3 V | ~0,6-0,7 V | ~0,1-0,2 V | Saturado: chave fechada |
 
 **Se der errado**
 

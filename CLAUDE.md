@@ -63,7 +63,7 @@ Arquivos extraídos mantêm o mesmo padrão (markdown, headers nomeados, refs ao
 
 ## 2. Developer Context
 
-Senior .NET dev (~15 anos de programação, ~5 profissionais), iniciante em firmware embarcado, mas **técnico em eletrônica** — confere os circuitos; entregar valores e limites, sem explicar eletrônica analógica básica. Experiência prévia com game dev — modelo mental de game loop, fixed timestep, frame budget se aplica direto ao loop do Arduino.
+Senior .NET dev (~15 anos de programação, ~5 profissionais), iniciante em firmware embarcado, e **técnico em eletrônica enferrujado** (~20 anos sem praticar) — está reaprendendo na montagem: explicar o básico quando perguntar (pinagem, polaridade, posição das ponteiras, o porquê de cada peça), junto com valores e limites. Explicação que ajudou vai pra etapa correspondente do [roteiro](docs/montagem-protoboard.md). Experiência prévia com game dev — modelo mental de game loop, fixed timestep, frame budget se aplica direto ao loop do Arduino.
 
 **Stance do projeto: "beat the OEMs, don't match them"** — o P-OBC é peça de afirmação, não clone. Quando uma decisão for "match factory" vs "exceed factory", ir além é o default. Pesquisar comportamento OEM serve pra estabelecer **piso**, não teto.
 
