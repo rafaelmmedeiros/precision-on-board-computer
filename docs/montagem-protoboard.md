@@ -55,8 +55,8 @@ divergirem, **o `instalacao-carro.md` vence** e este roteiro é corrigido.
 - 1 LED qualquer (carga de teste)
 - Os componentes do `instalacao-carro.md` §2 — o que é de fase carro (Posi-Tap,
   conector do painel, TID usado) não entra aqui
-- Uma DevKit **nova** (as lacradas). **Não use a do protótipo** nas etapas de
-  potência: o AMS1117 dela queimou (§4.8 do `instalacao-carro.md`)
+- Uma DevKit de 38 pinos. A do protótipo serve (§4.8 do `instalacao-carro.md`), e
+  as duas novas ficam guardadas pro carro
 
 ### 0.2 A protoboard por dentro
 
@@ -130,8 +130,9 @@ Repita a cada etapa, sem pular:
 ### 0.5 Regras de ouro (❌ não faça, em qualquer etapa)
 
 - ❌ **Montar ou mexer com a fonte ligada.** Desliga, mexe, faz o ritual, liga.
-- ❌ **Alimentar o display (ou qualquer periférico) pelo pino 3V3 da DevKit.** Foi
-  o que matou o AMS1117 do protótipo. O 3V3 da DevKit alimenta **só pull-ups**.
+- ❌ **Alimentar o display (ou qualquer periférico) pelo pino 3V3 da DevKit.** O
+  AMS1117 dela não tem margem térmica pra isso (etapa 2). O 3V3 da DevKit alimenta
+  **só pull-ups**.
 - ❌ **USB e 5 V do buck no VIN ao mesmo tempo.** Nem toda DevKit tem diodo entre
   o 5 V do USB e o VIN: as duas fontes brigam, e uma alimenta a outra ao contrário.
   Nas etapas com USB, o jumper `5V buck → VIN` fica **fora** (§0.7).
@@ -372,7 +373,7 @@ dissipação contínua.
 - **Regulador linear vs chaveado.** O linear (AMS1117) é um resistor variável: a
   diferença de tensão vira calor, `P = (Vin − Vout) × I`. O AMS1117 da DevKit
   levando 5 V → 3,3 V com display + ESP32 (~0,4 A) dissipa
-  `1,7 V × 0,4 A ≈ 0,7 W` num encapsulamento sem dissipador: foi o que o queimou.
+  `1,7 V × 0,4 A ≈ 0,7 W` num encapsulamento sem dissipador: esquenta demais.
   O **buck** (chaveado) liga e desliga a entrada em alta frequência (150 kHz no
   LM2596) e um indutor + capacitor fazem a média. Eficiência ~80-90 %: quase nada
   vira calor.
@@ -569,7 +570,7 @@ que o sistema ainda vive depois do corte.
 
 **Monta**
 
-1. **Pelo USB, antes**, grave na DevKit nova um blink simples (LED no GPIO 2,
+1. **Pelo USB, antes**, grave na DevKit um blink simples (LED no GPIO 2,
    500 ms). Desconecte o USB.
 2. Jumper `5V buck → VIN` (o marcado) e GND do buck → GND da DevKit.
 
@@ -1572,7 +1573,7 @@ void loop() {
 | Conceito | Fórmula / regra | Onde aparece |
 |---|---|---|
 | Lei de Ohm | `V = R × I` | Tudo |
-| Potência | `P = V × I = I²R = V²/R` | 470 Ω 1 W (13), AMS1117 queimado (2) |
+| Potência | `P = V × I = I²R = V²/R` | 470 Ω 1 W (13), calor no AMS1117 (2) |
 | Divisor | `Vout = Vin × R2 / (R1 + R2)` | Circuito B (10), voltímetro (12), boia (13), NTC (14) |
 | Impedância de saída do divisor | `R1 ∥ R2 = R1·R2 / (R1 + R2)`; carga ≥ 10× | ADS1115 (12) |
 | Constante RC | `τ = R × C`; 63 % em 1τ, ~99 % em 5τ; `fc = 1 / (2πRC)` | Circuito A (6), divisores (12) |

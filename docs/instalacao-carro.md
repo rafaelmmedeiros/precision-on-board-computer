@@ -127,7 +127,7 @@ sobra pra erro de solda.
 | [x] | **DS3231** módulo (ZS-042) + CR2032 | 1 | Ver pegadinha §4.3 |  |
 | [x] | **Alavanca do limpador** de Astra com computador de bordo | 1 | Botões do P-OBC, no lugar de pulsadores de painel. Contatos a medir (§1.3) |  |
 | [ ] | Antena GPS **ativa** (SMA, cabo 1-3 m) + pigtail **u.FL → SMA** | 1 + 1 | Plano B se o teste do §4.7 reprovar o patch passivo: o LNA dentro da antena tolera ruído e cabo, e o módulo volta pra placa principal. Antes, conferir ~3 V DC no pino central do u.FL com o módulo ligado — sem essa polarização o módulo não alimenta antena ativa. Barato; pedir junto por causa do prazo |  |
-| [x] | **ESP32 DevKit 38 pinos** (mesmo modelo) | 2 | Dois lacrados: um vai pro carro, outro fica de reserva. O do protótipo teve o AMS1117 queimado (§4.8) |  |
+| [x] | **ESP32 DevKit 38 pinos** (mesmo modelo) | 2 | Dois lacrados: um vai pro carro, outro fica de reserva. O do protótipo funciona e serve de bancada (§4.8) |  |
 
 ### 2.3 Fonte
 
@@ -602,14 +602,14 @@ HDOP ≤ 1,5 é bom.
 ### 4.8 Nunca alimentar o display pelo 3V3 da DevKit
 
 O AMS1117 da DevKit é linear, sem dissipador, e já sustenta o ESP32 (picos de
-~250 mA com WiFi). Pendurar o display nele queimou o regulador do protótipo. O
-display e os periféricos saem do **LM2596 de 3,3 V**; o pino 3V3 da DevKit
-alimenta só pull-ups e sinal (§3). GND comum entre as duas fontes.
+~250 mA com WiFi). Com o display pendurado nele são ~0,4 A, ~0,7 W de calor: sem
+margem, ainda mais num painel quente. O display e os periféricos saem do
+**LM2596 de 3,3 V**; o pino 3V3 da DevKit alimenta só pull-ups e sinal (§3). GND
+comum entre as duas fontes.
 
-O ESP32 do protótipo ainda pode servir de bancada alimentado direto no pino 3V3
-pelo LM2596, **se** o AMS1117 morreu aberto. Antes, medir a resistência entre
-5V e 3V3 com a placa desligada: perto de zero = regulador em curto, e aí o 3,3 V
-externo vazaria pro lado do USB.
+A falha do protótipo, antes atribuída ao AMS1117 queimado, provavelmente era mau
+contato: remontada em outra protoboard, a mesma DevKit voltou a funcionar, com o
+3V3 normal. Ela serve de bancada.
 
 ### 4.9 Derivar sinal sem destruir a fiação original
 
