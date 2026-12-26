@@ -428,7 +428,7 @@ dissipação contínua.
 - **Divisor na porta:** com o BC547 saturado, a porta fica entre S (por 47k) e
   ~0 V (por 10k): `V_GS = −V_S × 47/57 ≈ −0,82 × V_S`. A 12 V dá −9,9 V; a 9 V
   (partida) dá −7,4 V. Ainda conduz bem.
-- **Zener G-S de 15 V:** o máximo absoluto de V_GS é ±20 V. Num load dump a
+- **Zener G-S de 15 V (1N4744A):** o máximo absoluto de V_GS é ±20 V. Num load dump a
   bateria vai a 30 V e o divisor levaria a porta a −25 V. O zener grampeia em
   15 V. A 12-14 V ele nunca conduz.
 - **Diodo de corpo:** todo MOSFET de potência tem um diodo entre D e S, embutido
@@ -446,13 +446,56 @@ dissipação contínua.
   porta OR feita de diodos. O 100k da base pro GND garante que, sem nenhum dos
   dois, a base vá a 0 V. É ele que faz o **fail-safe** (etapa 19).
 
+**Antes de montar: quem é quem**
+
+*IRF9540N* — texto virado pra você, pernas pra baixo:
+
+```
+      ┌─────────┐
+      │    ○    │  ← aba metálica = D
+      ├─────────┤
+      │ IRF9540N│  ← texto de frente
+      └─┬──┬──┬─┘
+        │  │  │
+        1  2  3
+        G  D  S
+```
+
+| Perna | Nome | Liga em |
+|---|---|---|
+| 1, esquerda | **G** (gate, porta) | 47k, lado **sem** faixa do zener e 10k |
+| 2, meio | **D** (dreno) | Nó D: a carga |
+| 3, direita | **S** (source, fonte) | Nó S (+12 V), outro lado do 47k e **faixa** do zener |
+
+Olhando pelas costas (lado da aba) a ordem inverte: S, D, G. É o erro mais comum.
+
+Confirme no multímetro, com o MOSFET fora da placa. Antes, encoste as três pernas
+entre si por um instante: carga acumulada na porta falseia a leitura.
+
+| Teste | Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|---|
+| Continuidade | Aba | Meio (D) | Apita |
+| Modo diodo | Meio (D) | Direita (S) | ~0,5 V: o diodo de corpo. É o que diferencia S de G |
+| Modo diodo | Direita (S) | Meio (D) | `OL` |
+| Modo diodo | Esquerda (G) | Meio ou direita | `OL` |
+
+Na protoboard, cada perna vai numa **fileira numerada diferente**: as três na mesma
+fileira de 5 furos ficam em curto (§0.2).
+
+*Zener de 15 V = **1N4744A*** (1 W; o BZX55C15 é equivalente). Vidro, em geral
+alaranjado, parecido com o 1N4148 só que maior. Separe pela **marcação**
+(`4744A` × `4148`): no modo diodo os dois leem ~0,7 V. **Faixa no S**, outro lado no
+G, em paralelo com o 47k.
+
+*BC547*: C-B-E varia por fabricante, confirme pelo teste da §0.6.
+
 **Monta (PB1)**
 
 ```
  nó S (+12 V) ──●──────●──────── S ┐
                 │      │           IRF9540N
-              [47k]  zener 15V     D ──── nó "D" (por enquanto: LED + 1k pro GND)
-                │   (cátodo no S)
+              [47k]  1N4744A       D ──── nó "D" (por enquanto: LED + 1k pro GND)
+                │   (faixa no S)
                 ●──────●──────── G ┘
                 │
               [10k]
@@ -474,7 +517,8 @@ dissipação contínua.
   simular o firmware: o 3V3 da DevKit ligada no USB, com o GND da DevKit no GND da
   PB1.
 - **Carga de teste** no nó D: LED + 1k pro GND (~10 mA).
-- O MOSFET na protoboard: a aba é ligada ao D — não deixe encostar em jumper.
+- A aba do MOSFET é o D: fica em ~12 V quando ele conduz. Não deixe encostar em
+  jumper.
 
 **Testa** — limite da fonte: **100 mA**
 
