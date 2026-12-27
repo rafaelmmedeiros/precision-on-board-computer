@@ -612,51 +612,220 @@ Corrente da fonte com tudo ligado: ~10 mA do LED + ~0,5 mA do gatilho.
 
 ### Etapa 4 — Fonte completa: MOSFET → 470 µF → bucks
 
+O que muda em relação à etapa 3: no lugar do LED, o nó D passa a alimentar os
+capacitores e os dois LM2596. São quatro passos (4A a 4D), cada um com seu teste. Se
+algo falhar, a culpa é da última peça que entrou.
+
 **Conceito**
 
-- **Capacitor de reservatório (bulk) vs desacoplamento.** O eletrolítico de
-  470 µF guarda energia pra entregar os pulsos de corrente do buck sem que a
-  linha (no carro, um chicote longo e indutivo) precise reagir. O cerâmico de
-  100 nF em paralelo cuida do que o eletrolítico é lento demais pra pegar: alta
-  frequência. Eletrolítico tem indutância e resistência série (ESR) grandes;
-  cerâmico pequeno tem as duas mínimas. Um cobre a faixa do outro.
-- **Tensão do capacitor é o que importa:** 50 V sobre o grampo de ~31 V do TVS.
-  E 105 °C porque o painel aquece no sol.
-- **Inrush:** ao ligar, um capacitor descarregado é um curto momentâneo. A fonte
-  de bancada com limite de corrente vai entrar em limitação por alguns ms ao
-  ligar. Isso é normal.
-- **Descarga:** ao cortar o MOSFET, os capacitores seguram a tensão por um tempo
-  `Δt ≈ C × ΔV / I`. Com 470 µF, ~50 mA e 5 V de margem antes do buck perder a
-  regulação: ~50 ms. Você vai ver isso no osciloscópio.
+- **Pra que serve o 470 µF.** O buck não puxa corrente contínua: ele puxa em
+  pulsos, 150 mil vezes por segundo. O fio até a fonte (no carro, metros de chicote)
+  tem indutância e não consegue entregar pulsos tão rápidos; a tensão na entrada do
+  buck afundaria a cada um. O eletrolítico fica ao lado do buck e entrega o pulso; o
+  fio só repõe a média. Em software, é um buffer entre um produtor lento e um
+  consumidor em rajadas.
+- **Pra que serve o 100 nF junto.** O eletrolítico tem resistência (ESR) e indutância
+  internas, que o deixam lento pra ruído de alta frequência. O cerâmico tem as duas
+  mínimas, mas guarda pouca energia. Um cobre a faixa do outro.
+- **Por que 50 V num circuito de 12 V.** Num pico, o TVS da etapa 1 só segura a linha
+  em ~31 V. O capacitor tem de aguentar isso com folga. E 105 °C porque o painel
+  aquece no sol.
+- **Inrush (corrente de partida).** Capacitor descarregado se comporta como um curto
+  por um instante, até encher. O tempo depende de quanta corrente a fonte deixa
+  passar: `t = C × V / I`. Com 470 µF e 12 V, são ~56 ms a 100 mA, ou ~19 ms a
+  300 mA. Uma fonte que só limita passa por isso sem você notar; uma que **desarma em
+  curto** pode desligar. Por isso o limite sobe nesta etapa.
+- **Descarga.** Cortar o MOSFET não zera o nó D na hora: o sistema ainda vive da
+  carga do capacitor por `Δt ≈ C × ΔV / I`. Esse tempo se chama *holdup*.
 
-**Monta (PB1)** — troca a carga de teste do nó D por:
+**Antes de montar: quem é quem**
 
-- 470 µF/50 V (**+ no nó D**, − no GND) e 100 nF em paralelo, juntinhos
-- Entrada do LM2596 5 V e do LM2596 3,3 V no nó D
-- **Saídas dos bucks em nada ainda** (só multímetro)
+*Eletrolítico 470 µF / 50 V* — **tem polaridade**:
 
-**Testa** — limite da fonte: **150 mA**
+```
+        ┌─────────┐
+        │      ▌− │
+        │ 470µF▌− │  ← faixa com "−" impressa no corpo
+        │  50V ▌− │
+        └─┬─────┬─┘
+          │     │
+          │     perna curta = −  → GND
+          │
+          perna longa = +        → nó D
+```
 
-| Medida | Esperado |
+A faixa vale mais que o comprimento: perna já cortada engana, faixa não. **Cuidado
+com o hábito dos diodos:** no diodo a faixa costuma ir pro lado positivo do circuito
+(o cátodo do TVS); aqui a faixa vai no **GND**.
+
+*Cerâmico 100 nF* — marcado `104`, sem polaridade: qualquer lado.
+
+*Módulo LM2596* — quatro pads, um em cada canto:
+
+| Pad | Liga em |
 |---|---|
-| Corrente com Kl.15 on, bucks sem carga | ~10-30 mA (LED de power e chaveamento dos módulos). **> 50 mA sem carga: desliga e procura** |
-| Saída do buck 5 V / 3,3 V | 5,0 / 3,3 V, as mesmas do ajuste |
-| Kl.15 off (HOLD solto) | Saídas caem a 0 |
+| **IN+** | Nó D |
+| **IN−** | GND |
+| **OUT+** | Nada ainda (só multímetro) |
+| **OUT−** | Nada. Já é GND por dentro do módulo |
 
-**Com o osciloscópio:** canal 1 no nó D, canal 2 na saída do 3,3 V, trigger
-single-shot na borda de descida do nó D. Desligue a Kl.15. Você vê o nó D
-descendo em rampa (o 470 µF descarregando) e a saída de 3,3 V segurando firme até
-a entrada chegar a ~5 V, e só então caindo. Isso é a "margem de holdup": o tempo
-que o sistema ainda vive depois do corte.
+Leia o nome impresso na placa; não vá pela posição. Confira com os módulos fora do
+circuito, em continuidade:
+
+| Ponta vermelha | Ponta preta | Esperado |
+|---|---|---|
+| IN− | OUT− | Apita: é o mesmo GND |
+| IN+ | IN− | Não fica apitando (um bip curto é o capacitor do módulo carregando) |
+| OUT+ | OUT− | Idem |
+
+**Onde ligar na protoboard**
+
+O nó D recebe D do MOSFET, + do 470 µF, 100 nF e dois IN+, mais a carga de teste: não
+cabe numa fileira de 5 furos. Use o **trilho vermelho do outro lado da PB1** como nó
+D, e etiquete os dois:
+
+```
+ trilho vermelho 1 = nó S   (vem do 1N5822 e do TVS)
+        │
+        S ─ IRF9540N ─ D
+                       │
+ trilho vermelho 2 = nó D   (470 µF, 100 nF, IN+ dos dois bucks)
+
+ trilhos azuis 1 e 2 = GND  (estes SIM ligados entre si por um jumper)
+```
+
+- ❗ **Os dois trilhos vermelhos nunca se encontram.** É costume ligar um no outro
+  numa protoboard; aqui isso curto-circuita S com D e o P-OBC nunca mais desliga.
+- Confira a continuidade ponta a ponta do trilho 2 (§0.2: pode ser cortado no meio).
+
+**Circuito completo desta etapa**
+
+```
+ nó S ── S  IRF9540N  D ──●────────●─────────●──────────────●─────────── nó D
+         (gatilho da      │        │         │              │
+          etapa 3)      + │        │        IN+            IN+
+                       [470µF]  [100nF]   LM2596 5 V    LM2596 3,3 V
+                        − │        │        IN−            IN−
+                          │        │         │              │
+ GND ─────────────────────●────────●─────────●──────────────●───────────
+```
+
+Os bucks ficam **em paralelo**: os dois IN+ no nó D.
+
+**Monta e testa** — limite da fonte: **100 mA no 4A, 300 mA do 4B em diante**
+
+Ponta preta sempre no GND, salvo indicação. Os valores usam "≈ S" porque dependem da
+sua fonte: com 12 V, o nó S fica em ~11,8 V; com 13,8 V, em ~13,5 V.
+
+> **Entre um passo e outro:** Kl.15 off, HOLD solto, fonte desligada, e meça o
+> **nó D**. Acima de 1 V, encoste um resistor de 1k entre o nó D e o GND por ~3 s. A
+> fonte apagada não significa circuito descarregado.
+
+*4A — O gatilho da etapa 3, já na PB1, ainda com LED + 1k no nó D*
+
+Só pra provar que a mudança de protoboard não quebrou nada.
+
+| Situação | Nó D | LED |
+|---|---|---|
+| Kl.15 off, HOLD solto | ~0 V | apagado |
+| Kl.15 on | ≈ S | aceso |
+| Kl.15 off de novo | ~0 V | apaga **na hora** |
+
+*4B — Entram o 470 µF e o 100 nF; o LED + 1k continua*
+
+Antes de ligar, com a fonte desligada, resistência entre nó D (vermelha) e GND
+(preta): a leitura começa baixa e **sobe** — é o multímetro carregando o capacitor.
+Parada perto de 0 Ω é curto.
+
+| Situação | Nó D | LED |
+|---|---|---|
+| Kl.15 on | ≈ S | aceso |
+| Kl.15 off | Cai aos poucos | **Apaga devagar**, em 1-2 s |
+
+O LED se apagando devagar é o capacitor se descarregando no 1k: `τ = 1k × 470 µF ≈
+0,5 s`. Se ele apaga na hora, como no 4A, o capacitor não está ligado no nó D. Depois
+de ~10 s ligado, encoste o dedo no 470 µF: tem de estar **frio**.
+
+*4C — Tira o LED + 1k; entram os bucks, um de cada vez*
+
+Monte só o de 3,3 V, teste, desligue, descarregue, e então acrescente o de 5 V.
+
+| Medida (Kl.15 on, nada nas saídas) | Esperado |
+|---|---|
+| Nó D | ≈ S |
+| Vermelha no S, preta no D | < 0,05 V: MOSFET totalmente ligado |
+| OUT+ do módulo de 3,3 V | 3,30-3,33 V |
+| OUT+ do módulo de 5 V | 5,00-5,10 V |
+| Corrente da fonte, depois do pico inicial | ~5-15 mA por módulo, ~10-30 mA com os dois. **> 50 mA: desliga e procura** |
+| Kl.15 off | Os LEDs dos módulos apagam e as saídas caem em até alguns segundos |
+
+Depois, com carga: 100 Ω entre OUT+ e GND no de 3,3 V e 220 Ω no de 5 V, os mesmos da
+etapa 2. As saídas não devem mexer mais que alguns mV, e a corrente da fonte sobe só
+~20 mA, embora as cargas somem ~56 mA: é o buck trocando tensão por corrente.
+
+*4D — O circuito se segura sozinho*
+
+Até aqui o HOLD vinha de um 3,3 V de fora. Agora ele vem da fonte que o próprio MOSFET
+alimenta: é a auto-retenção de verdade, só que sem firmware pra soltar. A DevKit fica
+**fora** deste teste.
+
+1. Fonte desligada: ligue o jumper HOLD (entrada do 10k) no **OUT+ do módulo de
+   3,3 V**.
+2. Siga a sequência:
+
+| Passo | Ação | Esperado | Por quê |
+|---|---|---|---|
+| 1 | Liga a fonte, Kl.15 off | Tudo apagado | Sem 3,3 V não há HOLD; sem HOLD não há 3,3 V |
+| 2 | Kl.15 on | Tudo liga | A chave dá a partida |
+| 3 | Kl.15 off | **Continua ligado** | O 3,3 V segura o BC547, que segura o MOSFET, que alimenta o 3,3 V |
+| 4 | Puxa o jumper HOLD | Tudo apaga | É o que o firmware fará com o GPIO 27 |
+| 5 | Recoloca o jumper HOLD | Continua apagado | Só a chave religa |
+
+É um latch: Kl.15 é o *set*, soltar o HOLD é o *reset*. O passo 5 é o mais importante:
+prova que o P-OBC não volta sozinho e não drena a bateria.
+
+**Com o osciloscópio: medir o holdup**
+
+1. Deixe as cargas de 100 Ω e 220 Ω nas saídas e o HOLD solto.
+2. Pontas em ×10, as duas garras no GND. Canal 1 no nó D, 5 V/div; canal 2 no OUT+ de
+   3,3 V, 1 V/div. Os dois em acoplamento DC.
+3. Base de tempo em 50 ms/div. Trigger no canal 1, borda de **descida**, nível ~10 V,
+   modo single.
+4. Kl.15 on, arme o single, Kl.15 off.
+
+O nó D desce em rampa enquanto os 3,3 V ficam retos, e só caem quando o nó D chega a
+~4,5-5 V. O **holdup** é o tempo entre o nó D começar a cair e os 3,3 V começarem a
+cair: da ordem de 100 ms com essas cargas, bem mais sem elas. Anote o valor (a etapa
+20 pede).
+
+**Ao terminar:** tire as cargas e o jumper HOLD do OUT+, e deixe os módulos no lugar. A
+etapa 5 parte daqui.
+
+**Se der errado**
+
+| Sintoma | Causa provável |
+|---|---|
+| Fonte desarma ao ligar a Kl.15, mas o 4A funcionava | Inrush. Suba o limite pra 500 mA. Se **ainda** desarmar, não é inrush: é curto, eletrolítico invertido ou IN+/IN− trocados |
+| Liga e desliga repetidamente | Fonte entrando em limitação a cada tentativa: mesmo caso acima |
+| 470 µF morno ou estufado | Invertido. Desligue já e **descarte**, mesmo que pareça bom |
+| Nó D ≈ S, mas OUT+ em 0 V | IN− sem GND, ou IN e OUT trocados |
+| OUT+ diferente do ajuste da etapa 2 | Trimpot esbarrado: reajuste sem carga |
+| Nó D nunca desliga | Trilhos vermelhos 1 e 2 ligados entre si, ou jumper HOLD esquecido |
+| Nó D com 1-3 V sobrando depois de desligar | Normal: abaixo de ~4 V os bucks param e quase nada descarrega o capacitor |
+| 4D apaga no passo 3 | HOLD não chega na base: jumper no lugar errado ou 1N4148 do HOLD invertido |
 
 **❌ Não faça**
 
-- ❌ **Eletrolítico invertido.** Esquenta, estufa e pode estourar — com 12 V e uma
-  fonte forte, estoura mesmo. Confira a faixa de "−" duas vezes.
-- ❌ Pôr o 470 µF **antes** do MOSFET: ele ficaria pendurado na bateria o tempo
-  todo (e o teste de descarga acima perde o sentido).
-- ❌ Ligar os dois bucks em série (saída de um na entrada do outro) "pra economizar
-  regulação": cada um no nó D, em paralelo.
+- ❌ **Eletrolítico invertido.** Esquenta, estufa e pode estourar. Confira a faixa de
+  "−" duas vezes, e não fique com o rosto em cima na primeira energização.
+- ❌ **IN+ e IN− trocados.** O 1N5822 protege da fonte invertida, não do módulo ligado
+  ao contrário depois dele: o LM2596 queima.
+- ❌ Descarregar o capacitor com chave de fenda ou jumper. Faísca, e castiga o
+  capacitor e o contato da protoboard. Use o resistor de 1k.
+- ❌ Pôr o 470 µF **antes** do MOSFET: ele ficaria pendurado na bateria o tempo todo.
+- ❌ Ligar os bucks em série (saída de um na entrada do outro).
+- ❌ Juntar OUT+ do 5 V com OUT+ do 3,3 V, nem por um instante.
+- ❌ Ligar a DevKit agora. Ela só entra na etapa 5, com as duas saídas já conferidas.
 
 ---
 
